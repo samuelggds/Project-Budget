@@ -66,7 +66,9 @@ export function CargoStory({ contactLink }: { contactLink: string }) {
       travel = 1,
       last = -1,
       current = 0,
-      previous = 0
+      previous = 0,
+      speed = 0,
+      refineTimer = 0
     let flat = media.matches,
       needsSize = true
     let playhead: {
@@ -89,7 +91,7 @@ export function CargoStory({ contactLink }: { contactLink: string }) {
       needsSize = true
       request()
     }
-    function paint(p: number) {
+    function paint(p: number, moving = false) {
       const index = chapter(p)
       if (index !== current) {
         current = index
@@ -100,7 +102,7 @@ export function CargoStory({ contactLink }: { contactLink: string }) {
       overlay.style.opacity = String(ramp(3.09, 3.31, cargoTime(p)))
       notes.style.opacity = String(1 - ramp(0.18, 0.32, Math.abs(p - stops[2])))
       track.style.transform = 'translateX(' + (Math.min(1, p / stops[3]) - 1) * 100 + '%)'
-      if (!flat) view?.render(p, portrait.matches)
+      if (!flat) view?.render(p, portrait.matches, moving)
       last = p
     }
     function tick(now: number) {
@@ -115,25 +117,45 @@ export function CargoStory({ contactLink }: { contactLink: string }) {
         needsSize = false
       }
       let offset = scroll - top
+      // Sample scrollY again on the next frame instead of replaying old input.
+      if (!resized && !flat && offset <= travel && view && !view.canRender()) {
+        request()
+        return
+      }
       const auto = playhead
       if (auto) {
         const t = clamp((now - auto.start) / auto.duration)
         const position = mix(auto.from, auto.to, ramp(0, 1, t))
         offset = (position / end) * travel
-        window.scrollTo({ top: top + offset, behavior: 'instant' })
+        if (Math.abs(top + offset - scroll) >= 0.5) {
+          window.scrollTo({ top: top + offset, behavior: 'instant' })
+        }
         if (t >= 1) stop()
       }
       landing.toggleAttribute('data-past-story', offset > travel + 1)
       const target = flat ? stops[current] : clamp(offset / travel) * end
-      const dt = previous ? Math.max(1, Math.min(65, now - previous)) : 1000 / 60
+      const dt = previous ? now - previous : 1000 / 60
       const snap = auto || resized || flat || last < 0 || offset > travel || !view
-      const next = snap ? target : follow(last, target, dt, coarse.matches)
-      if (next !== last || resized) paint(next)
-      previous = playhead || next !== target ? now : 0
-      if (previous) request()
+      const next = snap ? { position: target, speed: 0 } : follow(last, speed, target, dt, coarse.matches)
+      speed = next.speed
+      const running = !!playhead || next.position !== target
+      if (next.position !== last || resized || (previous && !running)) {
+        clearTimeout(refineTimer)
+        const moving = !resized && !flat && offset <= travel && !!view
+        paint(next.position, moving)
+        // Wheel packets in the same gesture share a single drawing buffer.
+        if (moving && !running) {
+          refineTimer = window.setTimeout(() => {
+            if (!flat && !document.hidden && !previous && !playhead)
+              view?.render(last, portrait.matches, false)
+          }, 160)
+        }
+      }
+      previous = running ? now : 0
+      if (running) request()
     }
     function animate(to: number, autoplay: boolean) {
-      const from = clamp((window.scrollY - top) / travel) * end
+      const from = last < 0 ? clamp((window.scrollY - top) / travel) * end : last
       playhead = {
         from,
         to,
@@ -273,6 +295,7 @@ export function CargoStory({ contactLink }: { contactLink: string }) {
     resize()
     void mount()
     return () => {
+      clearTimeout(refineTimer)
       controller.abort()
       cancelAnimationFrame(frame)
       observer.disconnect()

@@ -205,18 +205,19 @@ export function shell() {
   const facePrint = new MeshBasicMaterial({ map: frontArtwork(), side: DoubleSide })
   const endPrint = new MeshBasicMaterial({ map: sideArtwork(), side: DoubleSide })
   const origin: Point = [0, 0, 0]
+  // Only subdivide along the curvature. The grille is straight across its width.
   face.add(
-    skin(32, 44, (u, v) => [depth(v), height(v), 1.297 * (u - 0.5)]),
+    skin(1, 32, (u, v) => [depth(v), height(v), 1.297 * (u - 0.5)]),
     facePrint,
     origin,
   )
   for (const sign of [-1, 1]) {
     face.add(
-      skin(2, 44, (u, v) => [depth(v) + 0.043 * u, height(v), 0.6485 * sign]),
+      skin(1, 32, (u, v) => [depth(v) + 0.043 * u, height(v), 0.6485 * sign]),
       shellMaterial,
       origin,
     )
-    const endCap = skin(50, 44, (u, v) => cap(u, v, sign))
+    const endCap = skin(32, 32, (u, v) => cap(u, v, sign))
     // The badge is on the right-hand service panel only.
     if (sign < 0) {
       const uv = endCap.getAttribute('uv')
@@ -224,24 +225,24 @@ export function shell() {
     }
     casing.add(endCap, endPrint, origin)
     casing.add(
-      skin(3, 44, (u, v) => [depth(v) + 0.018 * u, height(v), sign * (0.646 + 0.012 * u)]),
+      skin(1, 32, (u, v) => [depth(v) + 0.018 * u, height(v), sign * (0.646 + 0.012 * u)]),
       seam,
       origin,
     )
     casing.add(
-      skin(4, 44, (u, v) => [mix(depth(v), 0.316, u), height(v), 0.652 * sign]),
+      skin(1, 32, (u, v) => [mix(depth(v), 0.316, u), height(v), 0.652 * sign]),
       shellMaterial,
       origin,
     )
     const level = sign > 0 ? 1 : 0
     face.add(
-      skin(28, 2, (u, v) => [depth(level) + 0.043 * v, height(level), 1.297 * (u - 0.5)]),
+      skin(1, 1, (u, v) => [depth(level) + 0.043 * v, height(level), 1.297 * (u - 0.5)]),
       shellMaterial,
       origin,
     )
     for (const flank of [-1, 1]) {
       casing.add(
-        skin(50, 4, (u, v) => {
+        skin(32, 1, (u, v) => {
           const [x, y, z] = cap(u, level, flank)
           return [mix(x, 0.316, v), y, z]
         }),

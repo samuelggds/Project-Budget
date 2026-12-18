@@ -9,7 +9,7 @@ export function paint(w: number, h: number, draw: (ctx: Brush) => void) {
   draw(canvas.getContext('2d')!)
   const tex = new CanvasTexture(canvas)
   tex.colorSpace = SRGBColorSpace
-  tex.anisotropy = 8
+  tex.anisotropy = 2
   return tex
 }
 

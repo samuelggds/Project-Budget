@@ -16,7 +16,7 @@ export function assembly() {
   }
   function box(material: Material, [w, h, d]: Point, position: Point, radius = 0) {
     const shape = radius
-      ? new RoundedBoxGeometry(w, h, d, 2, radius)
+      ? new RoundedBoxGeometry(w, h, d, radius < 0.02 ? 1 : 2, radius)
       : new BoxGeometry(w, h, d).toNonIndexed()
     add(shape, material, position)
   }

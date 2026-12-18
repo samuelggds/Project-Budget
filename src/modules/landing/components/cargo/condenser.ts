@@ -68,7 +68,9 @@ function finTexture() {
 }
 
 function shaft(radius: number, length: number) {
-  return new CylinderGeometry(radius, radius, length, 32).rotateZ(turn).toNonIndexed()
+  return new CylinderGeometry(radius, radius, length, radius < 0.025 ? 8 : 20)
+    .rotateZ(turn)
+    .toNonIndexed()
 }
 
 // Origin at the centre of the unit. The front grille faces -X, the cargo is at +X.
@@ -165,7 +167,7 @@ export function buildCondenser(mist: Texture) {
     exchanger.box(bright, [0.112, 0.029, 1.16], [-0.18, 0.252 * sign, 0], 0.005)
     for (let i = 0; i < (sign > 0 ? 7 : 6); i++) {
       const y = (i - (sign > 0 ? 3 : 2.5)) * 0.067
-      const bend = new TorusGeometry(0.01675, 0.0095, 8, 16, Math.PI).rotateZ(-turn).toNonIndexed()
+      const bend = new TorusGeometry(0.01675, 0.0095, 6, 10, Math.PI).rotateZ(-turn).toNonIndexed()
       exchanger.add(bend, copper, [-0.202, y, 0.612 * sign], -turn * sign)
       for (const dy of [-0.01675, 0.01675])
         exchanger.add(shaft(0.0095, 0.035), copper, [-0.202, y + dy, 0.596 * sign], turn)
@@ -188,8 +190,8 @@ export function buildCondenser(mist: Texture) {
     const strut = new CylinderGeometry(0.012, 0.012, 0.297, 8).rotateX(arm).toNonIndexed()
     motors.add(strut, dark, [-0.047, 0.141 * Math.cos(arm), 0.141 * Math.sin(arm)])
   }
-  motors.add(new TorusGeometry(0.26, 0.018, 10, 56).toNonIndexed(), dark, [-0.109, 0, 0], turn)
-  motors.add(new TorusGeometry(0.26, 0.011, 10, 56).toNonIndexed(), silver, [-0.043, 0, 0], turn)
+  motors.add(new TorusGeometry(0.26, 0.018, 8, 48).toNonIndexed(), dark, [-0.109, 0, 0], turn)
+  motors.add(new TorusGeometry(0.26, 0.011, 8, 48).toNonIndexed(), silver, [-0.043, 0, 0], turn)
   for (const sign of [-1, 1]) {
     motors.box(dark, [0.066, 0.032, 1.18], [-0.099, 0.281 * sign, 0], 0.008)
     for (const z of [0.29, 0.566]) {
@@ -214,6 +216,8 @@ export function buildCondenser(mist: Texture) {
   shadow.rotation.x = -turn
   root.add(base, coil, bank, lid, grille, shadow)
   function pose(s: ReturnType<typeof unitSequence>) {
+    // The opaque casing hides the entire drive until the cover lifts.
+    base.visible = coil.visible = bank.visible = s.lid > 0
     lid.position.set(-0.95 * s.spread, 1.69 * s.lid, 0)
     grille.position.set(-1.282 * s.grille, -0.36 * s.grille, 0)
     coil.position.set(-0.395 * s.coil, -0.09 * s.coil, 0)
