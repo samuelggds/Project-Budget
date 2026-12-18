@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import '@fontsource-variable/manrope/index.css'
 import './landing.css'
+import { CargoStory } from './cargo/CargoStory'
 
 const whatsappNumber = '5585989323113'
 const additionalWhatsappNumber = '5585992939797'
@@ -137,16 +139,15 @@ export function LandingPage() {
     return () => observer.disconnect();
   }, []);
 
-
   return (
-    <div className="mg-landing" id="inicio">
+    <div className="mg-landing" id="inicio" onKeyDown={(event) => { if (event.key === 'Escape') setMenuOpen(false) }}>
       <a className="mg-skip-link" href="#conteudo">Pular para o conteúdo</a>
 
       <header className="mg-header">
         <div className="mg-container mg-header-inner">
           <a href="#inicio" className="mg-brand" aria-label="MG Refrigerações, início" onClick={() => setMenuOpen(false)}>
-            <span className="mg-brand-mark"><img src="/MG_icon.png" alt="Logo oficial da MG Refrigeração" /></span>
-            <span className="mg-brand-name"><strong>MG Refrigerações</strong><small>Soluções para transporte refrigerado</small></span>
+            <span className="mg-brand-mark"><img src="/MG_tight.png" alt="" /></span>
+            <span className="mg-brand-name"><strong>MG Refrigerações</strong><small>Transporte refrigerado</small></span>
           </a>
 
           <button
@@ -165,48 +166,14 @@ export function LandingPage() {
               <a key={link.href} href={link.href} onClick={() => setMenuOpen(false)}>{link.label}</a>
             ))}
             <a className="mg-nav-cta" href={contactLink} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>
-              Solicitar orçamento <Icon name="arrow" size={17} />
+              Falar no WhatsApp <Icon name="phone" size={17} />
             </a>
           </nav>
         </div>
       </header>
 
       <main id="conteudo">
-        <section className="mg-hero" aria-labelledby="mg-hero-title">
-          <div className="mg-hero-glow" aria-hidden="true" />
-          <div className="mg-container mg-hero-grid">
-            <div className="mg-hero-content mg-hero-entrance">
-              <span className="mg-eyebrow mg-eyebrow-light"><span className="mg-eyebrow-dot" /> ESPECIALISTAS EM TRANSPORTE REFRIGERADO</span>
-              <h1 id="mg-hero-title">Sua carga precisa de frio. <span>Seu caminhão, de confiança.</span></h1>
-              <p className="mg-hero-description">Soluções em refrigeração para baús de caminhões. A MG Refrigerações atende empresas que precisam cuidar dos equipamentos frigoríficos e manter sua operação preparada para a estrada.</p>
-              <div className="mg-hero-actions">
-                <a className="mg-btn mg-btn-whatsapp" href={contactLink} target="_blank" rel="noopener noreferrer"><Icon name="phone" size={20} /> Solicitar orçamento <Icon name="arrow" size={18} /></a>
-                <a className="mg-btn mg-btn-outline" href="#servicos">Conhecer serviços <Icon name="arrow" size={18} /></a>
-              </div>
-              <p className="mg-hero-contact-alt">Outro WhatsApp: <a href={additionalContactLink} target="_blank" rel="noopener noreferrer">(85) 99293-9797</a></p>
-              <div className="mg-hero-proof">
-                <span><Icon name="check" size={17} /> Atendimento empresarial</span>
-                <span><Icon name="check" size={17} /> Foco em baús refrigerados</span>
-              </div>
-            </div>
-
-            <div className="mg-hero-visual mg-hero-entrance mg-hero-entrance-delayed">
-              <div className="mg-hero-photo">
-                <img
-                  src="/caminhao-mg-refrigeracoes.webp"
-                  alt="Imagem ilustrativa de caminhão brasileiro refrigerado com a identidade visual MG Refrigerações"
-                  decoding="async"
-                  loading="eager"
-                  width={1448}
-                  height={1086}
-                />
-              </div>
-              <div className="mg-hero-visual-badge"><span className="mg-badge-icon"><Icon name="snow" size={28} /></span><span><strong>Refrigeração em movimento</strong><small>O cuidado que acompanha sua carga.</small></span></div>
-              <span className="mg-photo-note">Imagem ilustrativa criada digitalmente · MG Refrigerações</span>
-            </div>
-          </div>
-          <div className="mg-hero-bottom-line" />
-        </section>
+        <CargoStory contactLink={contactLink} />
 
         <section className="mg-intro-strip" aria-label="Apresentação da empresa">
           <div className="mg-container mg-intro-inner">
