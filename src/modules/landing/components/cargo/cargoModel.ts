@@ -1,10 +1,8 @@
 import {
-  BoxGeometry,
   BufferGeometry,
   DoubleSide,
   Float32BufferAttribute,
   Group,
-  Material,
   Mesh,
   MeshBasicMaterial,
   MeshPhongMaterial,
@@ -12,43 +10,11 @@ import {
   Texture,
   RepeatWrapping,
 } from 'three'
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { assembly } from './assembly'
+import { buildCondenser } from './condenser'
 import { brushed, fan, haze, paint, side, tread, wall } from './surfaces'
 
-type Point = [number, number, number]
 const turn = Math.PI / 2
-
-// Bake the fixed pieces of each moving assembly together. A rail with 40 slots
-// costs the same number of draw calls as a solid rail.
-function assembly() {
-  const group = new Group()
-  const pieces = new Map<Material, BufferGeometry[]>()
-  function add(g: BufferGeometry, m: Material, [x, y, z]: Point, yaw = 0, pitch = 0) {
-    g.rotateX(pitch).rotateY(yaw).translate(x, y, z)
-    if (!pieces.has(m)) pieces.set(m, [])
-    pieces.get(m)!.push(g)
-  }
-  function box(material: Material, [w, h, d]: Point, position: Point, radius = 0) {
-    const shape = radius
-      ? new RoundedBoxGeometry(w, h, d, 2, radius)
-      : new BoxGeometry(w, h, d).toNonIndexed()
-    add(shape, material, position)
-  }
-  function panel(material: Material, w: number, h: number, position: Point, yaw = 0, pitch = 0) {
-    add(new PlaneGeometry(w, h).toNonIndexed(), material, position, yaw, pitch)
-  }
-  function finish() {
-    for (const [material, parts] of pieces) {
-      const geometry = mergeGeometries(parts)
-      group.add(new Mesh(geometry, material))
-      parts.forEach((part) => part.dispose())
-    }
-    pieces.clear()
-    return group
-  }
-  return { box, panel, finish }
-}
 
 export function buildCargo(logo: HTMLImageElement | null) {
   const root = new Group()
@@ -139,24 +105,7 @@ export function buildCargo(logo: HTMLImageElement | null) {
   }
   const front = bulkhead.finish()
 
-  // Condenser at the front and the evaporator high on the inside of the box.
-  const condenser = assembly()
-  condenser.box(black, [0.24, 0.92, 1.96], [-3.025, 1.935, 0], 0.09)
-  condenser.box(ivory, [0.62, 1.04, 2.1], [-3.315, 1.95, 0], 0.132)
-  condenser.box(black, [0.037, 0.48, 1.88], [-3.62, 2.06, 0], 0.018)
-  for (const z of [-0.59, 0, 0.59]) {
-    condenser.panel(grille, 0.45, 0.45, [-3.648, 2.06, z], -turn)
-  }
-  for (let i = 0; i < 6; i++) {
-    condenser.box(rubber, [0.022, 0.024, 1.68], [-3.626, 1.56 + i * 0.04, 0], 0.006)
-  }
-  condenser.box(chrome, [0.03, 0.055, 1.88], [-3.614, 2.34, 0])
-  for (const sign of [-1, 1]) {
-    for (let i = 0; i < 8; i++) {
-      condenser.box(black, [0.235, 0.029, 0.016], [-3.29, 1.82 + i * 0.052, 1.05 * sign], 0.004)
-    }
-  }
-  const unit = condenser.finish()
+  const unit = buildCondenser(mist)
   const cooler = assembly()
   cooler.panel(occlusion, 2.7, 1.7, [-2.823, 1.9, 0], turn)
   cooler.box(edge, [0.6, 0.65, 2.03], [-2.5, 2.13, 0], 0.072)
@@ -205,10 +154,12 @@ export function buildCargo(logo: HTMLImageElement | null) {
   const shadow = new Mesh(new PlaneGeometry(10.6, 5.3), halo(0x224a71, 0.55))
   shadow.rotation.x = -turn
   shadow.position.y = -0.49
-  root.add(shadow, floor, ...sides, roof, front, unit, evaporator, rear)
+  const cargo = new Group()
+  cargo.add(shadow, floor, ...sides, roof, front, evaporator, rear)
+  root.add(cargo, unit.root)
   const air = airStreams()
-  root.add(air)
-  return { root, floor, sides, roof, front, unit, evaporator, rear, doors, shadow, air }
+  cargo.add(air)
+  return { root, cargo, floor, sides, roof, front, unit, evaporator, rear, doors, shadow, air }
 }
 
 // A stream of cold air travels from the evaporator along the ceiling and curls down.

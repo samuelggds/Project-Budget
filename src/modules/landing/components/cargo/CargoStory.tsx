@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { chapter, clamp, end, follow, mix, ramp, stops } from './timeline'
+import { cargoTime, chapter, clamp, end, follow, mix, ramp, stops } from './timeline'
 import type { createScene } from './scene'
 import './story.css'
 
@@ -21,9 +21,9 @@ const stages = [
   {
     short: 'Equipamento',
     tag: 'Unidade frigorífica',
-    title: 'Por fora, o',
+    title: 'Por dentro do',
     accent: 'condensador.',
-    body: 'Na frente do baú, o condensador libera para o ambiente o calor retirado da área de carga.',
+    body: 'Os ventiladores fazem o ar passar pelas aletas da serpentina, que libera o calor para fora do baú.',
   },
   {
     short: 'Interior',
@@ -52,6 +52,7 @@ export function CargoStory({ contactLink }: { contactLink: string }) {
     const stage = section.querySelector<HTMLElement>('.mg-stage')!
     const landing = section.closest<HTMLElement>('.mg-landing')!
     const track = section.querySelector<HTMLElement>('.mg-progress')!
+    const notes = section.querySelector<HTMLElement>('.mg-unit-notes')!
     const overlay = section.querySelector<HTMLElement>('.mg-ice-overlay')!
     const media = matchMedia('(prefers-reduced-motion: reduce)')
     const coarse = matchMedia('(pointer: coarse)')
@@ -96,8 +97,9 @@ export function CargoStory({ contactLink }: { contactLink: string }) {
       }
       const finished = stops[3] - 0.03
       if (p >= finished !== last >= finished) setAtEnd(p >= finished)
-      overlay.style.opacity = String(ramp(3.09, 3.31, p))
-      track.style.transform = 'scaleX(' + Math.min(1, (p + 0.25) / (stops[3] + 0.25)) + ')'
+      overlay.style.opacity = String(ramp(3.09, 3.31, cargoTime(p)))
+      notes.style.opacity = String(1 - ramp(0.18, 0.32, Math.abs(p - stops[2])))
+      track.style.transform = 'translateX(' + (Math.min(1, p / stops[3]) - 1) * 100 + '%)'
       if (!flat) view?.render(p, portrait.matches)
       last = p
     }
@@ -137,7 +139,7 @@ export function CargoStory({ contactLink }: { contactLink: string }) {
         to,
         autoplay,
         start: performance.now(),
-        duration: Math.max(450, Math.abs(to - from) * (autoplay ? 3650 : 680)),
+        duration: Math.max(450, Math.abs(to - from) * (autoplay ? 2980 : 590)),
       }
       setPlaying(autoplay)
       request()
@@ -305,6 +307,10 @@ export function CargoStory({ contactLink }: { contactLink: string }) {
           hidden={ready}
         />
         <canvas aria-hidden="true" ref={canvas} className="mg-canvas" hidden={!ready} />
+        <div className="mg-unit-notes" aria-hidden="true">
+          <span>Ventiladores</span>
+          <span>Serpentina</span>
+        </div>
         <div className="mg-ice-overlay" aria-hidden="true" />
         <div className="mg-story-content">
           <div className="mg-story-slides" aria-live="polite" aria-atomic="true">
@@ -382,7 +388,9 @@ export function CargoStory({ contactLink }: { contactLink: string }) {
             Ir para serviços
           </a>
           <div className="mg-chapters" role="group" aria-label="Etapas da montagem">
-            <span className="mg-progress" aria-hidden="true" />
+            <span className="mg-track" aria-hidden="true">
+              <span className="mg-progress" />
+            </span>
             {stages.map((stage, index) => (
               <button
                 type="button"

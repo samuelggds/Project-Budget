@@ -8,7 +8,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import { buildCargo } from './cargoModel'
-import { mix, ramp } from './timeline'
+import { cargoTime, mix, ramp, unitSequence } from './timeline'
 
 export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | null) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })
@@ -31,7 +31,10 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
     renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
     camera.aspect = w / h
   }
-  function render(p: number, portrait: boolean) {
+  function render(time: number, portrait: boolean) {
+    const p = cargoTime(time)
+    const sequence = unitSequence(time)
+    const { closeUp, spread } = sequence
     const { roof, sides, front, evaporator, unit, rear, doors, floor, shadow, air } = body
     const open = ramp(0.06, 0.96, p)
     const walls = open - ramp(1.08, 1.61, p)
@@ -48,7 +51,12 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
     front.position.x = -1.04 * ends
     rear.position.x = 0.92 * ends
     evaporator.position.x = -0.46 * ends
-    unit.position.x = -1.04 * ends - 1.36 * machine
+    unit.root.position.set(-3.315 - 1.04 * ends - 1.36 * machine, 1.95, 0)
+    unit.root.visible = p < 2.81
+    if (unit.root.visible) unit.pose(sequence)
+    // Slide the truck out of shot while the lens follows the condenser.
+    body.cargo.position.x = 6.6 * closeUp
+    body.cargo.visible = closeUp < 1
     roof.position.y = 1.74 * lid
     air.visible = p > 2.73
     air.material.opacity = 0.95 * ramp(2.73, 3.13, p)
@@ -57,12 +65,20 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
     // Rotate to face the doors before passing through the opening.
     const spin = ramp(2.09, 2.94, p)
     const enter = ramp(2.94, 3.85, p)
-    const yaw = -0.76 + 0.15 * open - 0.5 * ramp(1.05, 2, p) + (Math.PI / 2 + 1.11) * spin
-    const angle = 0.23 + 0.16 * open - 0.24 * ramp(1.2, 2, p) - 0.15 * spin
+    const yaw = mix(
+      -0.76 + 0.15 * open - 0.5 * ramp(1.05, 2, p) + (Math.PI / 2 + 1.11) * spin,
+      -1 + 0.265 * spread,
+      closeUp,
+    )
+    const angle = mix(
+      0.23 + 0.16 * open - 0.24 * ramp(1.2, 2, p) - 0.15 * spin,
+      0.19 + 0.145 * spread,
+      closeUp,
+    )
     const focus = ramp(1.5, 2.05, p) - ramp(2.12, 2.56, p)
     const exploded = open - ramp(1.18, 1.95, p)
     const orbit = ramp(2.12, 2.4, p) - ramp(2.4, 2.84, p)
-    const targetX =
+    const cargoX =
       -0.22 -
       0.42 * open -
       1.15 * focus +
@@ -70,16 +86,25 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
       0.51 * exploded -
       0.21 * (1 - open) +
       0.34 * orbit
-    const targetY = 1.13 + 0.57 * open - 0.61 * ramp(1, 1.9, p) + 0.4 * focus + 0.25 * spin
+    const cargoY = 1.13 + 0.57 * open - 0.61 * ramp(1, 1.9, p) + 0.4 * focus + 0.25 * spin
+    const targetX = mix(cargoX, unit.root.position.x - 0.095 * spread, closeUp)
+    // The cover rises before the other layers separate. Follow it to clear the header and actions.
+    const lift = sequence.lid - spread
+    const targetY = mix(cargoY, 1.95 + 0.285 * spread + 0.67 * lift, closeUp)
     const wide = portrait ? 0.899 : 0.55
     const high = portrait ? 0.405 : 0.645
-    const scale = Math.min(
+    const cargoScale = Math.min(
       (w * wide) / (7.2 + 3.15 * exploded - 0.23 * focus + 0.38 * orbit),
       (h * high) / (4.8 + 3.62 * exploded),
     )
-    const distance = 18 * Math.exp(-2.18 * enter)
+    const detailScale = Math.min(
+      (w * wide) / (2.55 + 2.52 * spread),
+      (h * high) / (1.95 + 2.05 * spread + 0.44 * lift),
+    )
+    const scale = mix(cargoScale, detailScale, closeUp)
+    const distance = mix(18, 10, closeUp) * Math.exp(-2.18 * enter)
     const focal = mix(
-      scale * 18,
+      scale * mix(18, 10, closeUp),
       Math.min(w * (portrait ? 1.04 : 0.66), h * (portrait ? 0.455 : 0.99)),
       enter,
     )
