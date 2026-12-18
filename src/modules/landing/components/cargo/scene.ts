@@ -8,12 +8,18 @@ import {
   WebGLRenderer,
 } from 'three'
 import { buildCargo } from './cargoModel'
-import { cargoTime, mix, ramp, unitSequence, renderRatio } from './timeline'
+import { frameQueue } from './frameQueue'
+import { cargoTime, mix, ramp, unitSequence, renderRatio, motionRatio } from './timeline'
 
 export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | null) {
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })
+  const gl = canvas.getContext('webgl2', {
+    alpha: true,
+    antialias: true,
+    powerPreference: 'high-performance',
+  })
   if (!gl) return null
   const renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true })
+  const queue = frameQueue(gl)
   const scene = new Scene()
   const camera = new PerspectiveCamera(36, 1, 0.18, 45)
   const key = new DirectionalLight(0xfffcf4, 2)
@@ -23,20 +29,28 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
   const body = buildCargo(logo)
   scene.add(new HemisphereLight(0xe2f4ff, 0xa6bee5, 1.64), key, rim, body.root)
   let w = 1,
-    h = 1
+    h = 1,
+    stillScale = 1,
+    movingScale = 1
   function resize(width: number, height: number) {
+    queue.reset()
     w = width
     h = height
-    const ratio = renderRatio(w, h, devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches)
-    renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
+    const touch = matchMedia('(pointer: coarse)').matches
+    stillScale = renderRatio(w, h, devicePixelRatio || 1, touch)
+    movingScale = motionRatio(w, h, devicePixelRatio || 1, touch)
     camera.aspect = w / h
   }
-  function render(time: number, portrait: boolean) {
+  function render(time: number, portrait: boolean, moving: boolean) {
+    const ratio = moving ? movingScale * queue.scale() : stillScale
+    const width = Math.round(w * ratio)
+    const height = Math.round(h * ratio)
+    if (width !== canvas.width || height !== canvas.height) renderer.setSize(width, height, false)
     const p = cargoTime(time)
     const sequence = unitSequence(time)
     const { closeUp, spread } = sequence
     const { roof, sides, front, evaporator, unit, rear, doors, floor, shadow, air } = body
-    const open = ramp(0.06, 0.96, p)
+    const open = ramp(0, 0.98, p)
     const walls = open - ramp(1.08, 1.61, p)
     const lid = open - ramp(1.36, 1.78, p)
     const ends = open - ramp(1.02, 1.46, p)
@@ -50,6 +64,7 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
     }
     front.position.x = -1.04 * ends
     rear.position.x = 0.92 * ends
+    evaporator.visible = lid > 0 || p > 2.47
     evaporator.position.x = -0.46 * ends
     unit.root.position.set(-3.315 - 1.04 * ends - 1.36 * machine, 2.044, 0)
     unit.root.visible = p < 2.81
@@ -101,7 +116,8 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
       (w * wide) / (2.32 + 2.18 * spread),
       (h * high) / (1.65 + 1.78 * spread + 0.42 * lift),
     )
-    const scale = mix(cargoScale, detailScale, closeUp)
+    // A constant relative zoom keeps the unit centred as it comes into view.
+    const scale = cargoScale * (detailScale / cargoScale) ** closeUp
     const distance = mix(18, 10, closeUp) * Math.exp(-2.18 * enter)
     const focal = mix(
       scale * mix(18, 10, closeUp),
@@ -120,8 +136,11 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
     )
     camera.lookAt(targetX, targetY, 0)
     renderer.render(scene, camera)
+    if (moving) queue.submitted()
+    else queue.clear()
   }
   function dispose() {
+    queue.clear()
     const materials = new Set<MeshBasicMaterial>()
     body.root.traverse((node) => {
       if (node instanceof Mesh) {
@@ -134,5 +153,5 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
     maps.forEach((t) => t?.dispose())
     renderer.dispose()
   }
-  return { render, resize, dispose }
+  return { render, canRender: queue.canRender, resize, dispose }
 }
