@@ -21,9 +21,9 @@ const stages = [
   {
     short: 'Equipamento',
     tag: 'Unidade frigorífica',
-    title: 'Por dentro do',
-    accent: 'condensador.',
-    body: 'Os ventiladores fazem o ar passar pelas aletas da serpentina, que libera o calor para fora do baú.',
+    title: 'Thermo King',
+    accent: 'T-800.',
+    body: 'O ventilador puxa o ar pela serpentina do condensador para liberar o calor retirado do baú.',
   },
   {
     short: 'Interior',
@@ -244,7 +244,7 @@ export function CargoStory({ contactLink }: { contactLink: string }) {
       }
       try {
         const image = new Image()
-        image.src = '/MG_tight.png'
+        image.src = '/mg-refrigeracao.svg'
         const [module, logo] = await Promise.all([
           import('./scene'),
           image.decode().then(
@@ -308,8 +308,8 @@ export function CargoStory({ contactLink }: { contactLink: string }) {
         />
         <canvas aria-hidden="true" ref={canvas} className="mg-canvas" hidden={!ready} />
         <div className="mg-unit-notes" aria-hidden="true">
-          <span>Ventiladores</span>
           <span>Serpentina</span>
+          <span>Ventilador</span>
         </div>
         <div className="mg-ice-overlay" aria-hidden="true" />
         <div className="mg-story-content">

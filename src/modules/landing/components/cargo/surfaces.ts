@@ -9,7 +9,7 @@ export function paint(w: number, h: number, draw: (ctx: Brush) => void) {
   draw(canvas.getContext('2d')!)
   const tex = new CanvasTexture(canvas)
   tex.colorSpace = SRGBColorSpace
-  tex.anisotropy = 4
+  tex.anisotropy = 8
   return tex
 }
 
@@ -39,7 +39,7 @@ export function side(logo: HTMLImageElement | null) {
     // The artwork belongs to the existing MG site.
     if (logo) {
       c.globalCompositeOperation = 'multiply'
-      c.drawImage(logo, 36, 94, 201, 78, 514, 166, 1030, 400)
+      c.drawImage(logo, 490, 152, 1080, 402)
       c.globalCompositeOperation = 'source-over'
     }
     c.beginPath()

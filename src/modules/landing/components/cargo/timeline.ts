@@ -19,12 +19,12 @@ export function unitSequence(t: number) {
   // Mirror the release order on reassembly, including when scrolling backwards.
   const step = midpoint - Math.abs(t - midpoint)
   return {
-    closeUp: ramp(1.84, 2.47, step),
-    spread: ramp(2.42, 3.14, step),
-    lid: ramp(2.4, 2.91, step),
-    grille: ramp(2.48, 3.02, step),
-    fans: ramp(2.61, 3.11, step),
-    coil: ramp(2.71, 3.15, step),
+    closeUp: ramp(1.84, 2.34, step),
+    spread: ramp(2.49, 3.14, step),
+    lid: ramp(2.51, 2.98, step),
+    grille: ramp(2.55, 3.02, step),
+    coil: ramp(2.61, 3.11, step),
+    fans: ramp(2.71, 3.15, step),
     rotation: 2 * Math.PI * (ramp(1.94, 2.97, t) + ramp(3.59, 4.62, t)),
   }
 }
@@ -38,4 +38,10 @@ export function follow(from: number, to: number, ms: number, coarse: boolean) {
   if (Math.abs(delta) > 0.89) return to
   const tail = delta * Math.exp(-ms / (coarse ? 34 : 65))
   return Math.abs(tail) < 0.00045 ? to : to - tail
+}
+
+// Supersample low-density displays. Keep high-DPI canvases within the GPU budget.
+export function renderRatio(width: number, height: number, dpr: number, touch: boolean) {
+  const budget = touch ? 3_200_000 : 3840 * 2160
+  return Math.min(Math.max(dpr, 1.4), touch ? 3 : 2, Math.sqrt(budget / Math.max(1, width * height)))
 }

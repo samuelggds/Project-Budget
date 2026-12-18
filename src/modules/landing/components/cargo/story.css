@@ -34,40 +34,14 @@
   min-height: var(--mg-head);
   border-bottom: 1px solid #23396021;
 }
-.mg-landing .mg-header .mg-brand {
-  gap: 11px;
+.mg-landing .mg-brand .mg-wordmark {
+  width: clamp(103px, calc(var(--mg-head) * 1.62), 158px);
+  height: auto;
+  display: block;
 }
-.mg-landing .mg-header .mg-brand-mark {
-  width: 86px;
-  flex-basis: 86px;
-  height: 46px;
-  overflow: hidden;
-  mix-blend-mode: multiply;
-}
-.mg-landing .mg-header .mg-brand-mark img {
-  width: 116px;
-  height: 116px;
-  max-width: none;
-  flex: none;
-}
-.mg-landing .mg-header .mg-brand-name {
-  height: 36px;
-  border-left: 1px solid #12376d36;
-  padding-left: 13px;
-}
-.mg-landing .mg-header .mg-brand-name strong {
-  font-weight: 800;
-  color: #0b2550;
-  letter-spacing: -0.6px;
-  font-size: 17px;
-}
-.mg-landing .mg-header .mg-brand-name small {
-  font-size: 10px;
-  letter-spacing: 1.04px;
-  color: #506780;
-  text-transform: uppercase;
-  font-weight: 700;
-  margin-top: 2px;
+.mg-landing .mg-footer .mg-brand .mg-wordmark {
+  width: 150px;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) brightness(1.32);
 }
 .mg-landing .mg-nav {
   margin: 0;
@@ -164,12 +138,12 @@
   align-items: center;
 }
 .mg-unit-notes span:first-child {
-  right: 69.3%;
-  bottom: 53.8%;
+  right: 67.1%;
+  bottom: 48.4%;
 }
 .mg-unit-notes span:last-child {
-  left: 71.5%;
-  top: 59.6%;
+  left: 67.1%;
+  top: 63.8%;
   flex-direction: row-reverse;
 }
 .mg-unit-notes span::after {
@@ -423,9 +397,6 @@
   .mg-landing .mg-nav .mg-nav-cta {
     margin-left: 0;
   }
-  .mg-landing .mg-header .mg-brand-name small {
-    display: none;
-  }
   .mg-story-content {
     width: 41vw;
   }
@@ -442,17 +413,6 @@
   }
   .mg-landing .mg-nav .mg-nav-cta {
     align-self: start;
-  }
-  .mg-landing .mg-header .mg-brand-mark {
-    width: 69px;
-    flex-basis: 69px;
-  }
-  .mg-landing .mg-header .mg-brand-mark img {
-    height: 95px;
-    width: 95px;
-  }
-  .mg-landing .mg-header .mg-brand-name strong {
-    font-size: 15px;
   }
   .mg-landing .mg-mobile-toggle {
     display: grid;
@@ -596,9 +556,6 @@
 @media (max-height: 630px) and (orientation: landscape) {
   .mg-landing {
     --mg-head: 54px;
-  }
-  .mg-landing .mg-header .mg-brand-mark {
-    height: 40px;
   }
   .mg-story-content {
     top: 49%;

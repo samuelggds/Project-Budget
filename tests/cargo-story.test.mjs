@@ -7,6 +7,7 @@ import {
   end,
   follow,
   ramp,
+  renderRatio,
   stops,
   unitSequence,
 } from '../src/modules/landing/components/cargo/timeline.ts'
@@ -17,7 +18,11 @@ test('every chapter has an ordered stop and a matching image for reduced motion'
     assert.equal(chapter(position), index)
     if (index > 0) assert.ok(position > stops[index - 1])
     const file = new URL('../public/bau/etapa-' + index + '.webp', import.meta.url)
-    assert.equal(readFileSync(file).toString('ascii', 8, 12), 'WEBP')
+    const image = readFileSync(file)
+    assert.equal(image.toString('ascii', 8, 12), 'WEBP')
+    assert.equal(image.toString('ascii', 12, 16), 'VP8X')
+    assert.equal(image.readUIntLE(24, 3) + 1, 1856)
+    assert.equal(image.readUIntLE(27, 3) + 1, 1600)
   })
   assert.equal(chapter(end), 3)
   assert.ok(stops.at(-1) <= end)
@@ -67,7 +72,7 @@ test('the equipment shortcut displays all the internal parts before the cargo ro
 
 test('the cover opens before the fan bank, and all layers retrace their path to reassemble', () => {
   const opening = unitSequence(stops[2] - 0.55)
-  assert.ok(opening.lid > opening.grille && opening.grille > opening.fans && opening.fans > opening.coil)
+  assert.ok(opening.lid > opening.grille && opening.grille > opening.coil && opening.coil > opening.fans)
   for (let i = 0; i < 150; i++) {
     const before = unitSequence(stops[2] - i / 100)
     const after = unitSequence(stops[2] + i / 100)
@@ -87,4 +92,20 @@ test('the cargo camera stays continuous throughout the extra sequence', () => {
   }
   assert.equal(cargoTime(0), 0)
   assert.ok(Math.abs(cargoTime(end) - 3.92) < 1e-10)
+})
+
+test('both close-ups show the intact T-800 before the camera moves on', () => {
+  for (const time of [2.42, 4.14]) {
+    const { closeUp, lid, grille, coil, fans, spread } = unitSequence(time)
+    assert.equal(closeUp, 1)
+    assert.deepEqual([lid, grille, coil, fans, spread], [0, 0, 0, 0, 0])
+  }
+})
+
+test('the renderer retains native Full HD and 4K and limits supersampling on mobile', () => {
+  assert.ok(renderRatio(1920, 1080, 1, false) >= 1)
+  assert.equal(renderRatio(3840, 2160, 1, false), 1)
+  assert.equal(renderRatio(390, 844, 3, true), 3)
+  const ratio = renderRatio(1080, 1920, 3, true)
+  assert.ok(1080 * 1920 * ratio ** 2 <= 3200001)
 })

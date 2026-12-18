@@ -8,7 +8,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import { buildCargo } from './cargoModel'
-import { cargoTime, mix, ramp, unitSequence } from './timeline'
+import { cargoTime, mix, ramp, unitSequence, renderRatio } from './timeline'
 
 export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | null) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })
@@ -27,7 +27,7 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
   function resize(width: number, height: number) {
     w = width
     h = height
-    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(1850000 / (w * h)))
+    const ratio = renderRatio(w, h, devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches)
     renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
     camera.aspect = w / h
   }
@@ -51,11 +51,11 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
     front.position.x = -1.04 * ends
     rear.position.x = 0.92 * ends
     evaporator.position.x = -0.46 * ends
-    unit.root.position.set(-3.315 - 1.04 * ends - 1.36 * machine, 1.95, 0)
+    unit.root.position.set(-3.315 - 1.04 * ends - 1.36 * machine, 2.044, 0)
     unit.root.visible = p < 2.81
     if (unit.root.visible) unit.pose(sequence)
     // Slide the truck out of shot while the lens follows the condenser.
-    body.cargo.position.x = 6.6 * closeUp
+    body.cargo.position.x = 8.2 * closeUp
     body.cargo.visible = closeUp < 1
     roof.position.y = 1.74 * lid
     air.visible = p > 2.73
@@ -67,12 +67,12 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
     const enter = ramp(2.94, 3.85, p)
     const yaw = mix(
       -0.76 + 0.15 * open - 0.5 * ramp(1.05, 2, p) + (Math.PI / 2 + 1.11) * spin,
-      -1 + 0.265 * spread,
+      -1.107 + 0.298 * spread,
       closeUp,
     )
     const angle = mix(
       0.23 + 0.16 * open - 0.24 * ramp(1.2, 2, p) - 0.15 * spin,
-      0.19 + 0.145 * spread,
+      0.128 + 0.19 * spread,
       closeUp,
     )
     const focus = ramp(1.5, 2.05, p) - ramp(2.12, 2.56, p)
@@ -90,7 +90,7 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
     const targetX = mix(cargoX, unit.root.position.x - 0.095 * spread, closeUp)
     // The cover rises before the other layers separate. Follow it to clear the header and actions.
     const lift = sequence.lid - spread
-    const targetY = mix(cargoY, 1.95 + 0.285 * spread + 0.67 * lift, closeUp)
+    const targetY = mix(cargoY, 2.044 + 0.305 * spread + 0.56 * lift, closeUp)
     const wide = portrait ? 0.899 : 0.55
     const high = portrait ? 0.405 : 0.645
     const cargoScale = Math.min(
@@ -98,8 +98,8 @@ export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | 
       (h * high) / (4.8 + 3.62 * exploded),
     )
     const detailScale = Math.min(
-      (w * wide) / (2.55 + 2.52 * spread),
-      (h * high) / (1.95 + 2.05 * spread + 0.44 * lift),
+      (w * wide) / (2.32 + 2.18 * spread),
+      (h * high) / (1.65 + 1.78 * spread + 0.42 * lift),
     )
     const scale = mix(cargoScale, detailScale, closeUp)
     const distance = mix(18, 10, closeUp) * Math.exp(-2.18 * enter)
