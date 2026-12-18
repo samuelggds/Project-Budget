@@ -1,0 +1,113 @@
+import {
+  DirectionalLight,
+  HemisphereLight,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Scene,
+  WebGLRenderer,
+} from 'three'
+import { buildCargo } from './cargoModel'
+import { mix, ramp } from './timeline'
+
+export function createScene(canvas: HTMLCanvasElement, logo: HTMLImageElement | null) {
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })
+  if (!gl) return null
+  const renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true })
+  const scene = new Scene()
+  const camera = new PerspectiveCamera(36, 1, 0.18, 45)
+  const key = new DirectionalLight(0xfffcf4, 2)
+  key.position.set(4, 7, 4)
+  const rim = new DirectionalLight(0xc0e7ff, 1.22)
+  rim.position.set(-3, 3, -5)
+  const body = buildCargo(logo)
+  scene.add(new HemisphereLight(0xe2f4ff, 0xa6bee5, 1.64), key, rim, body.root)
+  let w = 1,
+    h = 1
+  function resize(width: number, height: number) {
+    w = width
+    h = height
+    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(1850000 / (w * h)))
+    renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
+    camera.aspect = w / h
+  }
+  function render(p: number, portrait: boolean) {
+    const { roof, sides, front, evaporator, unit, rear, doors, floor, shadow, air } = body
+    const open = ramp(0.06, 0.96, p)
+    const walls = open - ramp(1.08, 1.61, p)
+    const lid = open - ramp(1.36, 1.78, p)
+    const ends = open - ramp(1.02, 1.46, p)
+    const machine = open - ramp(1.69, 2.06, p)
+    floor.position.y = -0.65 * (open - ramp(1.04, 1.34, p))
+    shadow.position.y = floor.position.y - 0.53
+    shadow.material.opacity = 0.57 - 0.19 * open + 0.19 * ramp(1.11, 1.79, p)
+    for (const [i, sign] of [-1, 1].entries()) {
+      sides[i].position.set(0, 0.18 * walls, sign * 1.48 * walls)
+      doors[i].rotation.y = -sign * 2.23 * ramp(2.47, 2.95, p)
+    }
+    front.position.x = -1.04 * ends
+    rear.position.x = 0.92 * ends
+    evaporator.position.x = -0.46 * ends
+    unit.position.x = -1.04 * ends - 1.36 * machine
+    roof.position.y = 1.74 * lid
+    air.visible = p > 2.73
+    air.material.opacity = 0.95 * ramp(2.73, 3.13, p)
+    air.material.map!.offset.x = -(p - 2.73) * 1.6
+
+    // Rotate to face the doors before passing through the opening.
+    const spin = ramp(2.09, 2.94, p)
+    const enter = ramp(2.94, 3.85, p)
+    const yaw = -0.76 + 0.15 * open - 0.5 * ramp(1.05, 2, p) + (Math.PI / 2 + 1.11) * spin
+    const angle = 0.23 + 0.16 * open - 0.24 * ramp(1.2, 2, p) - 0.15 * spin
+    const focus = ramp(1.5, 2.05, p) - ramp(2.12, 2.56, p)
+    const exploded = open - ramp(1.18, 1.95, p)
+    const orbit = ramp(2.12, 2.4, p) - ramp(2.4, 2.84, p)
+    const targetX =
+      -0.22 -
+      0.42 * open -
+      1.15 * focus +
+      0.64 * spin -
+      0.51 * exploded -
+      0.21 * (1 - open) +
+      0.34 * orbit
+    const targetY = 1.13 + 0.57 * open - 0.61 * ramp(1, 1.9, p) + 0.4 * focus + 0.25 * spin
+    const wide = portrait ? 0.899 : 0.55
+    const high = portrait ? 0.405 : 0.645
+    const scale = Math.min(
+      (w * wide) / (7.2 + 3.15 * exploded - 0.23 * focus + 0.38 * orbit),
+      (h * high) / (4.8 + 3.62 * exploded),
+    )
+    const distance = 18 * Math.exp(-2.18 * enter)
+    const focal = mix(
+      scale * 18,
+      Math.min(w * (portrait ? 1.04 : 0.66), h * (portrait ? 0.455 : 0.99)),
+      enter,
+    )
+    camera.fov = (Math.atan(h / (2 * focal)) * 360) / Math.PI
+    // Off-axis projection leaves space for the copy without skewing the model.
+    const cx = portrait ? 0.5 : 0.703
+    const cy = portrait ? 0.628 : 0.51
+    camera.setViewOffset(w, h, w * (0.5 - cx), h * (0.5 - cy), w, h)
+    camera.position.set(
+      targetX + Math.sin(yaw) * Math.cos(angle) * distance,
+      targetY + Math.sin(angle) * distance,
+      Math.cos(yaw) * Math.cos(angle) * distance,
+    )
+    camera.lookAt(targetX, targetY, 0)
+    renderer.render(scene, camera)
+  }
+  function dispose() {
+    const materials = new Set<MeshBasicMaterial>()
+    body.root.traverse((node) => {
+      if (node instanceof Mesh) {
+        node.geometry.dispose()
+        materials.add(node.material)
+      }
+    })
+    const maps = new Set([...materials].map((m) => m.map))
+    materials.forEach((m) => m.dispose())
+    maps.forEach((t) => t?.dispose())
+    renderer.dispose()
+  }
+  return { render, resize, dispose }
+}

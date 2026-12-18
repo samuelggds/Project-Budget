@@ -12,23 +12,26 @@
     "tauri:build": "tauri build --config MG-Orçamento/src-tauri/tauri.conf.json"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.910.0",
+    "@aws-sdk/client-ses": "^3.910.0",
+    "@fontsource-variable/manrope": "5.2.8",
     "@supabase/supabase-js": "^2.57.4",
+    "@tauri-apps/api": "2.11.1",
+    "@tauri-apps/plugin-process": "^2",
+    "@tauri-apps/plugin-updater": "^2",
     "@vitejs/plugin-react": "latest",
     "html-to-image": "^1.11.13",
     "pdf-lib": "^1.17.1",
     "react": "latest",
     "react-dom": "latest",
+    "three": "0.180.0",
     "typescript": "latest",
-    "vite": "latest",
-    "@aws-sdk/client-s3": "^3.910.0",
-    "@aws-sdk/client-ses": "^3.910.0",
-    "@tauri-apps/api": "2.11.1",
-    "@tauri-apps/plugin-process": "^2",
-    "@tauri-apps/plugin-updater": "^2"
+    "vite": "latest"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.11.4",
     "@types/react": "latest",
-    "@types/react-dom": "latest"
+    "@types/react-dom": "latest",
+    "@types/three": "0.180.0"
   }
 }
