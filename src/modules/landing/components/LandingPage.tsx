@@ -146,8 +146,7 @@ export function LandingPage() {
       <header className="mg-header">
         <div className="mg-container mg-header-inner">
           <a href="#inicio" className="mg-brand" aria-label="MG Refrigerações, início" onClick={() => setMenuOpen(false)}>
-            <span className="mg-brand-mark"><img src="/MG_tight.png" alt="" /></span>
-            <span className="mg-brand-name"><strong>MG Refrigerações</strong><small>Transporte refrigerado</small></span>
+            <img className="mg-wordmark" src="/mg-refrigeracao.svg" alt="" width="144" height="54" />
           </a>
 
           <button
@@ -323,7 +322,9 @@ export function LandingPage() {
       <footer className="mg-footer">
         <div className="mg-container mg-footer-grid">
           <div className="mg-footer-company">
-            <a className="mg-brand" href="#inicio"><span className="mg-brand-mark"><img src="/MG_icon.png" alt="Logo da MG Refrigeração" /></span><span className="mg-brand-name"><strong>MG Refrigerações</strong><small>Refrigeração para transporte</small></span></a>
+            <a className="mg-brand" href="#inicio" aria-label="MG Refrigerações, início">
+              <img className="mg-wordmark" src="/mg-refrigeracao.svg" alt="" width="144" height="54" />
+            </a>
             <p>Soluções em refrigeração de baús de caminhões para empresas que dependem do transporte refrigerado.</p>
           </div>
           <div className="mg-footer-col">

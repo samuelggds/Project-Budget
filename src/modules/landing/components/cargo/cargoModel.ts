@@ -111,7 +111,7 @@ export function buildCargo(logo: HTMLImageElement | null) {
   cooler.box(edge, [0.6, 0.65, 2.03], [-2.5, 2.13, 0], 0.072)
   cooler.box(ivory, [0.66, 0.64, 1.99], [-2.45, 2.13, 0], 0.068)
   cooler.box(black, [0.03, 0.44, 1.82], [-2.118, 2.171, 0], 0.013)
-  for (const z of [-0.58, 0, 0.58]) {
+  for (const z of [-0.49, 0.49]) {
     cooler.panel(grille, 0.414, 0.414, [-2.098, 2.17, z], turn)
   }
   cooler.box(rubber, [0.08, 0.073, 1.7], [-2.162, 1.884, 0], 0.01)

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="804" viewBox="0 0 720 268" role="img" aria-label="MG Refrigeração">
+  <title>MG Refrigeração</title>
+  <defs>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="#152f85"/>
+      <stop offset=".64" stop-color="#1a3b99"/>
+      <stop offset="1" stop-color="#192f79"/>
+    </linearGradient>
+    <path id="r" fill-rule="evenodd" d="M0 0h30q17 0 17 11 0 8-10 10l13 13H34L23 22H13v12H0Zm13 8v7h15q6 0 6-3.5T28 8Z"/>
+    <path id="e" d="M0 0h46v8H13v5h30v8H13v5h33v8H0Z"/>
+    <path id="a" fill-rule="evenodd" d="M18 0h16l19 34H39l-3-6H16l-3 6H-1Zm8 8-6 12h12Z"/>
+  </defs>
+  <g fill="url(#ice)">
+    <path d="M12 204V35L60 17h95l26 69 28-69h137l5 187h-99v-97l-38 97h-71l-39-97v97Z"/>
+    <path d="M690 88h-109V71q0-16-25-16-31 0-31 24v61q0 26 31 26 27 0 27-18v-12h-40v-32h149v100h-39l-20-14q-33 16-96 16-129 0-129-77V87q0-73 140-73 142 0 142 74Z"/>
+  </g>
+  <g fill="#fff" stroke="#193581" stroke-width="6" stroke-linejoin="round">
+    <path d="M5 34Q22 4 44 11c16 4 30 18 43 18s39-23 65-18q26 5 17 32l-8 24c-6 17-17-8-31-10-23-4-30 6-53-7-24-13-27 1-51-3Q11 45 5 34Z"/>
+    <path d="M195 39Q209-3 251 9q35 13 58 6 26-8 35 10c4 9-10 34-21 39-22 11-28-17-39-18-18-2-14 32-22 32-8 0-5-22-22-29-16-7-24 4-31 4q-16 1-14-14Z"/>
+    <path d="M405 75q-1-37 16-44c16-7 38 0 57-13q28-20 63-8 19 7 37 4c28-5 66 3 84 23 11 12 13 30 4 30-24 0-31-28-54-29-17 0-29 9-40 20-13-8-28-11-41-5-19 8-20 18-29 15-9-4-3-25-21-25-27 0-48 53-66 53q-10 0-10-21Z"/>
+    <path d="M562 113q16-24 45-18 33 7 55 2 21-5 36 9c9 9 0 25-10 30-10 6-17-9-36-5-17 4-15 26-26 26-12 0-4-35-33-28-13 3-31 10-31-16Z"/>
+  </g>
+  <g transform="translate(13 226) scale(1.04 1)" fill="#b61e3d">
+    <use href="#r"/>
+    <use href="#e" x="57"/>
+    <path d="M114 0h45v8h-32v6h29v8h-29v12h-13Z"/>
+    <use href="#r" x="170"/>
+    <path d="M229 0h13v34h-13Z"/>
+    <path d="M306 10h-15q-3-3-10-3-13 0-13 10t13 10q9 0 12-6h-13v-7h27v14q-10 7-27 7-26 0-26-18t27-18q20 0 25 11Z"/>
+    <use href="#e" x="319"/>
+    <use href="#r" x="376"/>
+    <use href="#a" x="433"/>
+    <path d="M543 12h-14q-2-5-11-5-12 0-12 10t12 10q9 0 11-6h14q-2 12-21 14l-3 6h-10l3-6q-20-2-20-18 0-18 26-18 23 0 25 13Z"/>
+    <use href="#a" x="551"/>
+    <path d="M562-3q0-12 14-8 8 3 14-1v7q-5 4-14 1-7-2-14 1Z"/>
+    <path transform="translate(613)" fill-rule="evenodd" d="M26-1Q53-1 53 17T26 35Q0 35 0 17T26-1Zm0 8q-12 0-12 10t12 10q13 0 13-10T26 7Z"/>
+  </g>
+</svg>
