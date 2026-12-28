@@ -1,4 +1,3 @@
-import { callAdminMfaRpc } from "./admin-mfa-rpc.mjs";
 const DEFAULT_ALLOWED_ORIGINS = new Set([
   "https://mgrefrigeracoes.com.br",
   "https://www.mgrefrigeracoes.com.br",
@@ -65,18 +64,27 @@ export async function requireAdmin(req, res) {
         apikey: key,
         Authorization: "Bearer " + token,
       },
+      cache: "no-store",
     });
   } catch {
     sendJson(res, 503, { error: "Não foi possível validar a sessão." });
     return null;
   }
 
+  if (response.status === 429 || response.status >= 500) {
+    sendJson(res, 503, { error: "Não foi possível validar a sessão." });
+    return null;
+  }
   if (!response.ok) {
     sendJson(res, 401, { error: "Sessão inválida ou expirada." });
     return null;
   }
 
-  const user = await response.json();
+  const user = await response.json().catch(() => null);
+  if (!user?.id) {
+    sendJson(res, 401, { error: "Sessão inválida." });
+    return null;
+  }
   const allowed = String(process.env.ADMIN_EMAIL || "")
     .trim()
     .toLowerCase();
@@ -92,41 +100,22 @@ export async function requireAdmin(req, res) {
     return null;
   }
 
-  // API backend nao aceita apenas senha: exige MFA desta sessao JWT.
-  const parts = token.split(".");
-  let payload;
+  // Use the same account and password-session checks as RLS, with the caller's JWT.
+  const context = { user, token, supabaseUrl: url, supabaseKey: key };
   try {
-    payload = JSON.parse(Buffer.from(parts[1] || "", "base64url").toString("utf8"));
-  } catch {
-    sendJson(res, 401, { error: "Token invalido." });
-    return null;
-  }
-  const sessionId = String(payload.session_id || "");
-  if (payload.sub !== user.id || !/^[0-9a-f-]{36}$/i.test(sessionId)) {
-    sendJson(res, 401, { error: "Sessao de autenticacao invalida." });
-    return null;
-  }
-  const secret = String(process.env.SUPABASE_SECRET_KEY || "");
-  if (!secret) {
-    sendJson(res, 503, { error: "MFA administrativo nao configurado." });
-    return null;
-  }
-  let mfaStatus;
-  try {
-    mfaStatus = await callAdminMfaRpc({ url, secretKey: secret }, "admin_email_mfa_status", {
-      p_user_id: user.id, p_session_id: sessionId
+    const authorized = await supabaseRest(context, "rpc/is_budget_admin", {
+      method: "POST",
+      body: {},
     });
-  } catch (error) {
-    console.error("ADMIN_MFA_STATUS_FAILED", { code: error?.code || "MFA_UNEXPECTED" });
-    sendJson(res, 503, { error: "MFA administrativo indisponível.", code: error?.code || "MFA_UNAVAILABLE" });
+    if (authorized !== true) {
+      sendJson(res, 403, { error: "Sessão sem permissão para esta operação." });
+      return null;
+    }
+  } catch {
+    sendJson(res, 503, { error: "Não foi possível confirmar o acesso administrativo." });
     return null;
   }
-  if (mfaStatus.verified !== true) {
-    sendJson(res, 403, { error: "Validacao adicional por email obrigatoria." });
-    return null;
-  }
-
-  return { user, token, supabaseUrl: url, supabaseKey: key };
+  return context;
 }
 
 export async function supabaseRest(

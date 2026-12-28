@@ -1,123 +1,81 @@
-import { ReactNode, useEffect, useState } from "react";
-import type { User } from "@supabase/supabase-js";
+import { useEffect, useState, type ReactNode } from "react";
 import { isAuthConfigured, supabase } from "../services/supabase";
 import { LoginPage } from "./LoginPage";
-import "./mfa.css";
 
-async function mfaRequest(action: "status" | "request" | "verify", code?: string) {
-  const { data } = await supabase.auth.getSession();
-  if (!data.session?.access_token) throw new Error("Sua sessão expirou. Entre novamente.");
-  const apiBase = "__TAURI_INTERNALS__" in window ? String(import.meta.env.VITE_API_URL || "").replace(/\/$/, "") : "";
-  const response = await fetch(apiBase + "/api/auth/admin-mfa", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + data.session.access_token },
-    body: JSON.stringify({ action, ...(code ? { code } : {}) }),
-    cache: "no-store"
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || "Não foi possível confirmar sua identidade.");
-  return payload as { verified?: boolean; sent?: boolean; destination?: string; expiresAt?: string };
-}
+const apiBase = "__TAURI_INTERNALS__" in window
+  ? String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "")
+  : "";
 
-// Never trust a missing, invalid or already-expired server-issued MFA grant.
-function verifiedSessionExpiresAt(result: { verified?: boolean; expiresAt?: string }): string | null {
-  if (result.verified !== true || !result.expiresAt) return null;
-  const expiry = Date.parse(result.expiresAt);
-  return Number.isFinite(expiry) && expiry > Date.now() ? result.expiresAt : null;
-}
+type Access = "checking" | "signedOut" | "allowed" | "denied" | "unavailable";
 
 export function AuthGate({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [verified, setVerified] = useState(false);
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [access, setAccess] = useState<Access>(isAuthConfigured ? "checking" : "signedOut");
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    let active = true;
-    let seq = 0;
-    const acceptUser = async (candidate: User | null) => {
-      const current = ++seq;
-      const allowed = Boolean(candidate);
-      
-      if (!active || current !== seq) return;
-      setUser(allowed ? candidate : null);
-      setVerified(false);
-      setExpiresAt(null);
-      setError("");
-      if (allowed) {
-        try {
-          const status = await mfaRequest("status");
-          if (!active || current !== seq) return;
-          const confirmedUntil = verifiedSessionExpiresAt(status);
-          setVerified(Boolean(confirmedUntil));
-          setExpiresAt(confirmedUntil);
-        } catch {
-          if (!active || current !== seq) return;
-          setError("A validação de segurança está indisponível. Tente novamente.");
+    if (!isAuthConfigured) return;
+    let pending: AbortController | undefined;
+    let authorizedUser: string | undefined;
+
+    // INITIAL_SESSION covers reopening the app. Never trust a cached profile on its own.
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      pending?.abort();
+      if (!session?.access_token) {
+        authorizedUser = undefined;
+        setAccess("signedOut");
+        return;
+      }
+
+      // Keep an open budget mounted during token refresh for the same account.
+      if (authorizedUser !== session.user.id) setAccess("checking");
+      const controller = new AbortController();
+      pending = controller;
+      void fetch(apiBase + "/api/auth/admin-session", {
+        headers: { Authorization: "Bearer " + session.access_token },
+        cache: "no-store",
+        signal: controller.signal,
+      }).then(async (response) => {
+        if (response.status === 401 || response.status === 403) {
+          if (controller.signal.aborted) return;
+          authorizedUser = undefined;
+          setAccess("denied");
+          return;
         }
-      }
-      if (active && current === seq) setLoading(false);
-    };
-    if (!isAuthConfigured) { setLoading(false); return; }
-    void supabase.auth.getUser().then(({ data }) => acceptUser(data.user));
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
-        void acceptUser(session?.user ?? null);
-      }
+        if (!response.ok || (await response.json()).authorized !== true) {
+          throw new Error("Sessão não confirmada.");
+        }
+        if (controller.signal.aborted) return;
+        authorizedUser = session.user.id;
+        setAccess("allowed");
+      }).catch(() => {
+        if (controller.signal.aborted) return;
+        authorizedUser = undefined;
+        setAccess("unavailable");
+      });
     });
-    return () => { active = false; data.subscription.unsubscribe(); };
-  }, []);
 
-  useEffect(() => {
-    if (!verified || !expiresAt) return;
-    const expiry = Date.parse(expiresAt);
-    const remaining = expiry - Date.now();
-    if (!Number.isFinite(remaining) || remaining <= 0) { setVerified(false); return; }
-    const timer = window.setTimeout(() => { setVerified(false); setCode(""); setNotice("Sua verificação expirou. Confirme novamente."); }, remaining);
-    return () => window.clearTimeout(timer);
-  }, [verified, expiresAt]);
+    return () => {
+      pending?.abort();
+      data.subscription.unsubscribe();
+    };
+  }, [retry]);
 
-  const run = async (action: "request" | "verify") => {
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const result = await mfaRequest(action, action === "verify" ? code : undefined);
-      if (action === "request") setNotice("Código enviado para " + (result.destination || "o e-mail cadastrado") + ". Válido por 5 minutos.");
-      if (action === "verify") {
-        const confirmedUntil = verifiedSessionExpiresAt(result);
-        if (!confirmedUntil) throw new Error("Não foi possível confirmar a validade da sua verificação. Tente novamente.");
-        setVerified(true);
-        setExpiresAt(confirmedUntil);
-        setCode("");
-      }
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Falha na verificação.");
-    } finally { setBusy(false); }
-  };
-
-  if (loading) return <div className="auth-loading"><img src="/MG.jpg" alt="MG" /><span>Verificando acesso...</span></div>;
-  if (!user) return <LoginPage />;
-  if (verified) return <>{children}</>;
+  if (access === "checking") return <div className="auth-loading"><img src="/MG.jpg" alt="MG" /><span>Verificando acesso...</span></div>;
+  if (access === "signedOut") return <LoginPage />;
+  if (access === "allowed") return <>{children}</>;
 
   return (
-    <main className="mg-mfa-screen">
-      <section className="mg-mfa-card">
-        <img className="mg-mfa-logo" src="/MG_icon.png" alt="MG Refrigerações" />
-        <span className="mg-mfa-kicker">ACESSO ADMINISTRATIVO PROTEGIDO</span>
-        <h1>Confirme sua identidade</h1>
-        <p>Para acessar os orçamentos, solicite o código de segurança enviado para <strong>mat***@hotmail.com</strong>.</p>
-        <form onSubmit={(event) => { event.preventDefault(); void run("verify"); }}>
-          <label htmlFor="admin-mfa-code">Código de 6 dígitos</label>
-          <input id="admin-mfa-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" required />
-          {error && <p className="mg-mfa-error" role="alert">{error}</p>}
-          {notice && <p className="mg-mfa-notice" role="status">{notice}</p>}
-          <button type="submit" disabled={busy || code.length !== 6}> {busy ? "Aguarde..." : "Confirmar e entrar"} </button>
-        </form>
-        <button className="mg-mfa-link" type="button" disabled={busy} onClick={() => void run("request")}>Enviar / reenviar código por e-mail</button>
-        <button className="mg-mfa-link" type="button" disabled={busy} onClick={() => { void supabase.auth.signOut({ scope: "local" }); }}>Sair desta conta</button>
+    <main className="login-page">
+      <section className="login-card">
+        <div className="login-error" role="alert">
+          {access === "denied" ? "Sessão expirada ou conta sem permissão." : "Não foi possível confirmar o acesso."}
+        </div>
+        {access === "unavailable" && (
+          <button className="button primary" onClick={() => { setAccess("checking"); setRetry((value) => value + 1); }}>
+            Tentar novamente
+          </button>
+        )}
+        <button className="button" onClick={() => void supabase.auth.signOut({ scope: "local" })}>Voltar ao login</button>
       </section>
     </main>
   );
