@@ -36,5 +36,7 @@ jobs:
           node --check aws/lambda/feedback-worker/index.mjs
       - name: Test admin login and desktop compatibility
         run: node --test tests/admin-session.test.mjs
+      - name: Test password recovery redirects
+        run: node --experimental-strip-types --test tests/password-recovery.test.mjs
       - name: Test mail webhook security
         run: node --test tests/resend-webhook-signature.test.mjs
