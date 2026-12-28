@@ -11,6 +11,12 @@ O administrador entra com e-mail e senha pelo Supabase Auth. Mantenha o cadastro
 
 A versão 1.1.3 do Windows consulta `POST /api/auth/admin-mfa` antes de abrir o painel e o atualizador. Apenas a consulta de status continua disponível, com a mesma autorização de `GET /api/auth/admin-session`. O prazo da resposta antiga controla a interface instalada. Nenhum código é enviado ou validado. Se a tela anterior já estiver aberta, feche e reabra o aplicativo.
 
+## Recuperação de senha
+
+Em **Authentication → URL Configuration**, use `https://mgrefrigeracoes.com.br/admin/redefinir-senha` em **Site URL** e **Redirect URLs**. O modelo padrão de recuperação do Supabase deve manter o link de confirmação. Assim, o pedido feito pelo painel do Supabase e a opção **Esqueci minha senha** do Budget chegam à mesma página.
+
+Solicite um novo e-mail depois de mudar o endereço. Abra o link mais recente uma vez e conclua a troca na mesma aba. A sessão de recuperação fica apenas na memória dessa página. Recarregar a página ou reutilizar um link consumido exige uma nova solicitação. Depois de salvar, volte a `/admin` e entre com a senha nova.
+
 ## Reversão
 
 Para voltar ao fluxo anterior, restaure a versão anterior da API e do frontend junto com a exigência de MFA no banco. Preserve as configurações privadas anteriores durante a transição. Os registros e as funções antigas permanecem no banco. Reaplique `supabase/admin-email-mfa-migration.sql` e depois `supabase/admin-email-mfa-seven-day-session.sql`. Confirme as nove políticas restritivas de MFA antes de remover as políticas `budget_admin_required` em uma transação. Em seguida remova `public.is_budget_admin()` se não houver mais dependências.

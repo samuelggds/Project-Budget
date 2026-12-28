@@ -1,11 +1,16 @@
 import { FormEvent, useState } from "react";
 import { isAuthConfigured, supabase } from "../services/supabase";
+import { recoveryPath } from "../services/passwordRecovery";
+import { PasswordRecovery } from "./PasswordRecovery";
 
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+
+  if (recovering) return <PasswordRecovery onBack={() => setRecovering(false)} />;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -27,6 +32,11 @@ export function LoginPage() {
             <label>Senha<input type="password" autoComplete="current-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
             {error && <div className="login-error">{error}</div>}
             <button className="button primary" disabled={loading}>{loading ? "Entrando..." : "Entrar"}</button>
+            {"__TAURI_INTERNALS__" in window ? (
+              <button type="button" className="login-link" onClick={() => { setPassword(""); setRecovering(true); }}>
+                Esqueci minha senha
+              </button>
+            ) : <a className="login-link" href={recoveryPath}>Esqueci minha senha</a>}
           </form>
         )}
         <small>Não existe cadastro público. A conta é criada somente pelo administrador.</small>
